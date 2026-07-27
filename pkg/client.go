@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/bluenviron/goroslib"
+	"github.com/aler9/goroslib"
 	"github.com/linuxsuren/api-testing/pkg/testing/remote"
 )
 
@@ -26,16 +26,16 @@ func getNodeConfig(ctx context.Context) (conf goroslib.NodeConf, err error) {
 		conf.Namespace = store.Username
 	}
 
-	for _, prop := range store.Properties {
-		switch prop.Key {
+	for key, val := range store.Properties {
+		switch key {
 		case "namespace":
-			conf.Namespace = prop.Value
+			conf.Namespace = val
 		case "node_name":
-			conf.Name = prop.Value
+			conf.Name = val
 		case "host":
-			conf.Host = prop.Value
+			conf.Host = val
 		case "master_address":
-			conf.MasterAddress = prop.Value
+			conf.MasterAddress = val
 		}
 	}
 	return

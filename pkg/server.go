@@ -7,20 +7,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bluenviron/goroslib"
-	"github.com/bluenviron/goroslib/pkg/msg"
+	"github.com/aler9/goroslib"
+	"github.com/aler9/goroslib/pkg/msgs/std_msgs"
 
 	"github.com/linuxsuren/api-testing/pkg/extension"
 	"github.com/linuxsuren/api-testing/pkg/server"
 	"github.com/linuxsuren/api-testing/pkg/testing/remote"
 	"github.com/linuxsuren/api-testing/pkg/version"
 )
-
-type stringMsg struct {
-	msg.Package `ros:"std_msgs"`
-	msg.Name    `ros:"String"`
-	Data        string
-}
 
 type remoteserver struct {
 	remote.UnimplementedLoaderServer
@@ -130,7 +124,7 @@ func (s *remoteserver) Query(ctx context.Context, query *server.DataQuery) (resu
 		pub, pubErr := goroslib.NewPublisher(goroslib.PublisherConf{
 			Node:  node,
 			Topic: topic,
-			Msg:   &stringMsg{},
+			Msg:   &std_msgs.String{},
 		})
 		if pubErr != nil {
 			err = pubErr
@@ -138,11 +132,7 @@ func (s *remoteserver) Query(ctx context.Context, query *server.DataQuery) (resu
 		}
 		defer pub.Close()
 
-		writeErr := pub.Write(&stringMsg{Data: query.Key})
-		if writeErr != nil {
-			err = writeErr
-			return
-		}
+		pub.Write(&std_msgs.String{Data: query.Key})
 
 		result.Data = append(result.Data, &server.Pair{
 			Key:   topic,
@@ -155,7 +145,7 @@ func (s *remoteserver) Query(ctx context.Context, query *server.DataQuery) (resu
 	sub, subErr := goroslib.NewSubscriber(goroslib.SubscriberConf{
 		Node:  node,
 		Topic: topic,
-		Callback: func(m *stringMsg) {
+		Callback: func(m *std_msgs.String) {
 			select {
 			case msgChan <- m.Data:
 			default:
