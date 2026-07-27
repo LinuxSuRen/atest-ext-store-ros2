@@ -1,0 +1,41 @@
+version: '3.1'
+services:
+  testing:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      extension:
+        condition: service_started
+    volumes:
+      - type: volume
+        source: cache
+        target: /var/data
+    links:
+      - ros2
+    environment:
+      - ROS_DOMAIN_ID=0
+  extension:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        - "GO_BUILDER=ghcr.io/linuxsuren/library/golang:1.23"
+        - "BASE_IMAGE=ghcr.io/linuxsuren/library/alpine:3.12"
+    ports:
+      - "7074:7074"
+    environment:
+      - ROS_DOMAIN_ID=0
+    links:
+      - ros2
+  ros2:
+    image: osrf/ros:humble-ros-base
+    command: >
+      bash -c "
+      source /opt/ros/humble/setup.bash &&
+      ros2 run demo_nodes_cpp talker"
+    environment:
+      - ROS_DOMAIN_ID=0
+
+volumes:
+  cache:

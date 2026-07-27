@@ -1,0 +1,60 @@
+#!api-testing
+# yaml-language-server: $schema=https://linuxsuren.github.io/api-testing/api-testing-schema.json
+name: atest-ros2
+api: |
+  {{default "http://localhost:8080" (env "SERVER")}}/api/v1
+param:
+  suiteName: "{{randAlpha 6}}"
+  caseName: "{{randAlpha 6}}"
+  store: "{{randAlpha 3}}"
+  server: |
+    {{default "http://localhost:8080" (env "SERVER")}}
+items:
+- name: CreateStore
+  before:
+    items:
+      - httpReady("{{.param.server}}/healthz", 2400)
+  request:
+    api: /stores
+    method: POST
+    body: |
+      {
+        "name": "{{.param.store}}",
+        "url": "{{env "target"}}",
+        "username": "{{default "/" (env "namespace")}}",
+        "password": "{{default "" (env "password")}}",
+        "kind": {
+          "name": "atest-store-ros2"
+        },
+        "properties": [{
+          "key": "domain_id",
+          "value": "{{default "0" (env "domain_id")}}"
+        }, {
+          "key": "node_name",
+          "value": "atest-store-ros2-test"
+        }]
+      }
+- name: PublishMessage
+  request:
+    api: /data/query
+    method: POST
+    header:
+      X-Store-Name: |
+        {{env "kind"}}
+    body: |
+      {
+        "sql": "/test_topic",
+        "key": "hello from e2e test"
+      }
+- name: SubscribeMessages
+  request:
+    api: /data/query
+    method: POST
+    header:
+      X-Store-Name: |
+        {{env "kind"}}
+    body: |
+      {
+        "sql": "/chatter",
+        "limit": 3
+      }
